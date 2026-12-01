@@ -198,7 +198,7 @@ services:
   # writable). The CIFS Storage Box volume (immich_data) is excluded — its ownership
   # comes from the mount's uid=, and CIFS can't be chown'd anyway.
   volume-init:
-    image: alpine:3.20
+    image: alpine:3.24
     container_name: pc-volume-init
     command:
       [
@@ -489,7 +489,7 @@ services:
   # It mounts the same two volumes as immich-server at the same paths, so the
   # symlink targets it writes resolve identically in both containers.
   immich-preview-mover:
-    image: alpine:3.20
+    image: alpine:3.24
     container_name: pc-immich-preview-mover
     restart: *restart
     # A busybox find over the thumbs tree; the copies stream through cp.

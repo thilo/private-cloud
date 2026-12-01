@@ -3,6 +3,16 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.10.2] — 2026-12-02
+
+### Security
+
+- Caddy `2.11.4` → `2.11.9`.
+
+### Changed
+
+- Helper containers (volume-init, preview mover, Storage Box simulator) `alpine:3.20` → `alpine:3.24`; 3.20 is end of life.
+
 ## [1.10.1] — 2026-11-26
 
 ### Security

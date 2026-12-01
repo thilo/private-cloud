@@ -354,7 +354,7 @@ Locally, the simulator's share is the `storagebox_data` volume:
 
 ```bash
 docker run --rm -v private-cloud_storagebox_data:/s -v ~/Music:/in:ro \
-  alpine:3.20 cp -r /in/. /s/music/owner/
+  alpine:3.24 cp -r /in/. /s/music/owner/
 ```
 
 ## Email (SMTP)
