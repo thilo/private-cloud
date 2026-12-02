@@ -3,6 +3,12 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.10.3] — 2026-12-02
+
+### Security
+
+- Seafile `13.0.30` → `13.0.31` and notification-server `13.0.29` → `13.0.31`.
+
 ## [1.10.2] — 2026-12-02
 
 ### Security
