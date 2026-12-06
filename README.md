@@ -444,8 +444,8 @@ API, so the official Immich iOS/Android apps, the CLI and third-party clients
 all work unchanged. Service names, volumes, `IMMICH_*` variables, networks and
 the Caddy route are identical; only the two image names differ.
 
-`IMMICH_VERSION` therefore carries the **fork's** version, not Immich's, and
-each release states the upstream version it is based on. Read the fork's release
+The `gallery-server`/`gallery-ml` tag in `docker-compose.yml` therefore carries
+the **fork's** version, not Immich's, and each release states the upstream version it is based on. Read the fork's release
 notes before bumping, and expect a geodata re-import — that boot-time import is
 what sizes `immich-server`'s memory ceiling, so a version bump is the one
 routine event that stresses the memory budget.

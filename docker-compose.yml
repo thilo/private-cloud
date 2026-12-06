@@ -25,6 +25,32 @@ name: private-cloud
 
 x-restart: &restart unless-stopped
 
+# Image versions. Bump them here; services reference the anchors.
+x-images:
+  caddy: &img-caddy caddy:2.11.9-alpine
+  vaultwarden: &img-vaultwarden vaultwarden/server:1.37.5-alpine
+  # Seafile and its notification server are released independently, so the patch
+  # numbers do not track; keep the major version in lockstep.
+  seafile: &img-seafile seafileltd/seafile-mc:13.0.31
+  notification-server: &img-notification-server seafileltd/notification-server:13.0.31
+  seafile-db: &img-seafile-db mariadb:10.11
+  # immich-redis and seafile-redis run this one image.
+  valkey: &img-valkey valkey/valkey:8-alpine
+  # Vector-enabled Postgres, pinned by digest; do not float it.
+  immich-db: &img-immich-db ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357191b76a916ae5eb93464d65c07511da41e3bf7a8416db519b40b1c23
+  # Server and machine-learning share one version: the Noodle Gallery fork's, not
+  # Immich's. Read the fork's release notes before bumping and expect a geodata
+  # re-import (that import is what sizes immich-server's mem_limit).
+  immich-server: &img-immich-server ghcr.io/open-noodle/gallery-server:v5.11.1
+  immich-ml: &img-immich-ml ghcr.io/open-noodle/gallery-ml:v5.11.1
+  # Helper containers (volume-init, preview mover).
+  alpine: &img-alpine alpine:3.24
+  # Built on the host from the tag in each service's build line, which must match
+  # the tag here.
+  navidrome: &img-navidrome pc-navidrome:0.64.2-hidden.3
+  navidrome-sonic: &img-navidrome-sonic pc-navidrome-sonic:1.1.0
+  navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.4
+
 networks:
   # Public-facing bridge. Has egress (apps need it for app store / model
   # downloads). Fixed subnet keeps the proxy address range predictable.
@@ -126,7 +152,7 @@ volumes:
 services:
   # --------------------------------------------------------------- ingress --
   caddy:
-    image: ${CADDY_IMAGE}
+    image: *img-caddy
     container_name: pc-caddy
     restart: *restart
     mem_limit: 96m
@@ -198,7 +224,7 @@ services:
   # writable). The CIFS Storage Box volume (immich_data) is excluded — its ownership
   # comes from the mount's uid=, and CIFS can't be chown'd anyway.
   volume-init:
-    image: alpine:3.24
+    image: *img-alpine
     container_name: pc-volume-init
     command:
       [
@@ -223,7 +249,7 @@ services:
       - no-new-privileges:true
 
   vaultwarden:
-    image: ${VAULTWARDEN_IMAGE}
+    image: *img-vaultwarden
     container_name: pc-vaultwarden
     restart: *restart
     mem_limit: 96m
@@ -283,7 +309,7 @@ services:
 
   # ----------------------------------------------------------------- immich --
   immich-db:
-    image: ${IMMICH_DB_IMAGE}
+    image: *img-immich-db
     container_name: pc-immich-db
     restart: *restart
     # 768M (not 512M): steady state is ~100M, but Immich's one-time first-boot
@@ -349,7 +375,7 @@ services:
       start_period: 90s
 
   immich-redis:
-    image: ${VALKEY_IMAGE}
+    image: *img-valkey
     container_name: pc-immich-redis
     restart: *restart
     mem_limit: 96m
@@ -387,7 +413,7 @@ services:
       retries: 5
 
   immich-server:
-    image: ghcr.io/open-noodle/gallery-server:${IMMICH_VERSION}
+    image: *img-immich-server
     container_name: pc-immich-server
     restart: *restart
     # 2048m (not 1024m): steady state is ~800M, but the boot-time geodata import
@@ -489,7 +515,7 @@ services:
   # It mounts the same two volumes as immich-server at the same paths, so the
   # symlink targets it writes resolve identically in both containers.
   immich-preview-mover:
-    image: alpine:3.24
+    image: *img-alpine
     container_name: pc-immich-preview-mover
     restart: *restart
     # A busybox find over the thumbs tree; the copies stream through cp.
@@ -513,7 +539,7 @@ services:
       - no-new-privileges:true
 
   immich-ml:
-    image: ghcr.io/open-noodle/gallery-ml:${IMMICH_VERSION}
+    image: *img-immich-ml
     container_name: pc-immich-ml
     restart: *restart
     mem_limit: 1280m
@@ -570,7 +596,7 @@ services:
   # data tiers; the Seafile app image keeps init/nginx as root but runs the
   # seaf-server/seahub daemons non-root via NON_ROOT.
   seafile-db:
-    image: ${SEAFILE_DB_IMAGE}
+    image: *img-seafile-db
     container_name: pc-seafile-db
     restart: *restart
     # innodb-buffer-pool-size is hard-capped at 96M below; 160M gives ~64M headroom
@@ -612,7 +638,7 @@ services:
   # Same Valkey image as immich-redis (one image to pull/pin/patch); Seafile's
   # CACHE_PROVIDER=redis speaks the plain Redis protocol, which Valkey implements.
   seafile-redis:
-    image: ${VALKEY_IMAGE}
+    image: *img-valkey
     container_name: pc-seafile-redis
     restart: *restart
     mem_limit: 96m
@@ -653,7 +679,7 @@ services:
       retries: 5
 
   seafile-server:
-    image: ${SEAFILE_IMAGE}
+    image: *img-seafile
     container_name: pc-seafile
     restart: *restart
     # Fits the stack's budget only with seahub cut from 5 gunicorn workers to 2
@@ -743,7 +769,7 @@ services:
   # The service key must stay `notification-server`: it is the host in
   # seafile-server's INNER_NOTIFICATION_SERVER_URL.
   notification-server:
-    image: ${NOTIFICATION_SERVER_IMAGE}
+    image: *img-notification-server
     container_name: pc-notification
     restart: *restart
     # Idles at ~3M; the ceiling is headroom, not a target.
@@ -803,10 +829,10 @@ services:
   # host; the versioned tag makes `up` build a new release.
   navidrome:
     build:
-      context: https://github.com/thilo/navidrome.git#v${NAVIDROME_VERSION}
+      context: https://github.com/thilo/navidrome.git#v0.64.2-hidden.3
       args:
-        GIT_TAG: v${NAVIDROME_VERSION}
-    image: pc-navidrome:${NAVIDROME_VERSION}
+        GIT_TAG: v0.64.2-hidden.3
+    image: *img-navidrome
     container_name: pc-navidrome
     restart: *restart
     # Navidrome reaps its own children but not the healthcheck's orphans; see
@@ -893,8 +919,8 @@ services:
   # navidrome_plugins, queries it over the internal network. Built on the host;
   # the versioned tag makes `up` build a new release.
   navidrome-sonic:
-    build: https://github.com/thilo/navidrome-sonic.git#v${NAVIDROME_SONIC_VERSION}
-    image: pc-navidrome-sonic:${NAVIDROME_SONIC_VERSION}
+    build: https://github.com/thilo/navidrome-sonic.git#v1.1.0
+    image: *img-navidrome-sonic
     container_name: pc-navidrome-sonic
     restart: *restart
     # The Go sidecar runs as PID 1 and never reaps orphans; the healthcheck's
@@ -946,8 +972,8 @@ services:
   # reuse and the upload checks. Built on the host; the versioned tag makes
   # `up` build a new release.
   navidrome-upload:
-    build: https://github.com/thilo/navidrome-upload.git#v${NAVIDROME_UPLOAD_VERSION}
-    image: pc-navidrome-upload:${NAVIDROME_UPLOAD_VERSION}
+    build: https://github.com/thilo/navidrome-upload.git#v0.1.4
+    image: *img-navidrome-upload
     container_name: pc-navidrome-upload
     restart: *restart
     # Go reaps beets but not the healthcheck's orphans; see navidrome-sonic.

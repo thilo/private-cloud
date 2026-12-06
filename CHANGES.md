@@ -3,6 +3,12 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.11.0] — 2026-12-06
+
+### Changed
+
+- Image versions are now pinned in `docker-compose.yml` instead of the env files, so a deploy always ships the committed versions.
+
 ## [1.10.3] — 2026-12-02
 
 ### Security

@@ -7,10 +7,11 @@
 # is what ships, committed or not. The branch check below is the only guard;
 # uncommitted edits deploy the same as committed ones.
 #
-# Image versions are NOT set on the host. .env.production here is the source of
-# truth; this script copies it to /root/.env.production (outside the deploy dir,
-# so a re-copy never exposes it) and Compose reads it from there. Editing the
-# host's copy by hand would make the next deploy silently revert it.
+# Image versions are pinned in docker-compose.yml and ship with the tree.
+# .env.production here holds only secrets and site settings; this script copies
+# it to /root/.env.production (outside the deploy dir, so a re-copy never exposes
+# it) and Compose reads it from there. Editing the host's copy by hand would
+# make the next deploy silently revert it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
