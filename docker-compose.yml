@@ -47,9 +47,9 @@ x-images:
   alpine: &img-alpine alpine:3.24
   # Built on the host from the tag in each service's build line, which must match
   # the tag here.
-  navidrome: &img-navidrome pc-navidrome:0.64.2-hidden.3
+  navidrome: &img-navidrome pc-navidrome:0.65.0-hidden.1
   navidrome-sonic: &img-navidrome-sonic pc-navidrome-sonic:1.1.0
-  navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.4
+  navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.5
 
 networks:
   # Public-facing bridge. Has egress (apps need it for app store / model
@@ -829,9 +829,9 @@ services:
   # host; the versioned tag makes `up` build a new release.
   navidrome:
     build:
-      context: https://github.com/thilo/navidrome.git#v0.64.2-hidden.3
+      context: https://github.com/thilo/navidrome.git#v0.65.0-hidden.1
       args:
-        GIT_TAG: v0.64.2-hidden.3
+        GIT_TAG: v0.65.0-hidden.1
     image: *img-navidrome
     container_name: pc-navidrome
     restart: *restart
@@ -972,7 +972,7 @@ services:
   # reuse and the upload checks. Built on the host; the versioned tag makes
   # `up` build a new release.
   navidrome-upload:
-    build: https://github.com/thilo/navidrome-upload.git#v0.1.4
+    build: https://github.com/thilo/navidrome-upload.git#v0.1.5
     image: *img-navidrome-upload
     container_name: pc-navidrome-upload
     restart: *restart

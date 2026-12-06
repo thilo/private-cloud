@@ -3,6 +3,16 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.12.0] — 2026-12-06
+
+### Changed
+
+- `navidrome` `0.64.2-hidden.3` → `0.65.0-hidden.1`: the fork now carries
+  upstream [Navidrome 0.65.0](https://github.com/navidrome/navidrome/releases/tag/v0.65.0).
+- `navidrome-upload` `0.1.4` → `0.1.5`: an upload holding a track without an
+  album now imports instead of failing, and imports now treat tags as untrusted
+  input.
+
 ## [1.11.0] — 2026-12-06
 
 ### Changed
