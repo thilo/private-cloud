@@ -3,6 +3,22 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.13.0] — 2026-12-12
+
+### Changed
+
+- `restore.sh` is folded into `backup.sh`: `backup.sh --check` and
+  `backup.sh restore [component] --yes` now replace `restore.sh --check` and
+  `restore.sh [component] --yes`.
+- `backup.sh` no longer writes the sha256 manifest; `--check` relies on gzip's
+  own CRC, and now fails when a dump is older than two days.
+- `prod-setup.sh` now links the `systemd` units from the deploy directory
+  instead of copying them, and `deploy.sh` reloads them, so a deployed unit
+  change takes effect without re-running `prod-setup.sh`.
+- `prod-setup.sh` now makes root login shells source `scripts/prod.env`.
+- Re-run `prod-setup.sh` once after deploying this version: the restore-check
+  unit still calls the removed `restore.sh` until it does.
+
 ## [1.12.0] — 2026-12-06
 
 ### Changed

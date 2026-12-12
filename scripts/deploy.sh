@@ -48,6 +48,11 @@ rsync -a --delete --delete-excluded \
   --exclude '.git' \
   ./ "$TARGET:$DEPLOY_DIR/"
 
+echo "==> systemctl daemon-reload"
+# The units are linked from the deploy dir (prod-setup.sh step 8), so this
+# applies any unit change that just shipped.
+ssh "$TARGET" 'systemctl daemon-reload'
+
 echo "==> docker compose up -d"
 ssh "$TARGET" "cd $DEPLOY_DIR && . scripts/prod.env && docker compose up -d"
 

@@ -30,7 +30,7 @@ options with a single caller. Build what is asked for or what is actually used.
   Real domains, hosts and passwords belong only in the gitignored `.env`,
   `.env.production` and `*.setup` files.
 - **Env values that need quoting must have it.** Compose reads the file as plain
-  `KEY=VALUE`; `backup.sh`, `restore.sh`, `prod-setup.sh` and `verify.sh`
+  `KEY=VALUE`; `backup.sh`, `prod-setup.sh` and `verify.sh`
   `source` it as shell. Anything with whitespace, `$` or a backtick reads
   differently to the two, and the shell reading wins silently. `verify.sh` lints
   for it — run it after editing an env file or template.
@@ -43,8 +43,9 @@ options with a single caller. Build what is asked for or what is actually used.
 - Runtime secrets live **outside** the deploy directory in `/root/.env.production`,
   the only env file the host keeps, so a re-copy never overwrites it.
   `/root/.env.production.setup` exists only until the first `up`. Every
-  production command needs `source scripts/prod.env` first; without it Compose
-  targets the local stack and the wrong env file.
+  production command needs `scripts/prod.env` sourced; without it Compose
+  targets the local stack and the wrong env file. Root login shells source it
+  once `prod-setup.sh` has run; a non-interactive `ssh host cmd` does not.
 - Overlays are how local and production differ. Never fork
   `docker-compose.yml` per environment.
 

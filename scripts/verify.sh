@@ -17,7 +17,7 @@ cd "$(dirname "$0")/.."
 RUNTIME_ENV="${ENV_FILE:-./.env}"
 SETUP_ENV="${SETUP_ENV_FILE:-${RUNTIME_ENV}.setup}"
 
-# Compose reads the env file as plain KEY=VALUE; backup.sh, restore.sh,
+# Compose reads the env file as plain KEY=VALUE; backup.sh,
 # prod-setup.sh and this script `source` it as shell. The two parsers only agree
 # while every value that needs quoting has it: unquoted, a space makes the shell
 # run the rest of the line as a command, and `$`/backticks expand. Checked here,
@@ -51,7 +51,7 @@ env_lint "$RUNTIME_ENV" || lint_failed=1
 env_lint "$SETUP_ENV"   || lint_failed=1
 if [[ "$lint_failed" == 1 ]]; then
   echo "  ! env file values above need quoting (\"like this\") — Compose strips the quotes." >&2
-  echo "    Left as is they break backup.sh / restore.sh / prod-setup.sh at the next run." >&2
+  echo "    Left as is they break backup.sh / prod-setup.sh at the next run." >&2
   exit 1
 fi
 

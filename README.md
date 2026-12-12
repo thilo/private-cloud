@@ -95,7 +95,8 @@ ssh root@<server> 'chmod 600 /root/.env.production /root/.env.production.setup'
 
 `.env.production.setup` is **setup-only** — Compose does not load it at runtime
 (see [Secrets: setup vs runtime](#secrets-setup-vs-runtime)). One `source`
-points every later command at production:
+points every later command at production (after step 4, root login shells
+source it on their own):
 
 ```bash
 source scripts/prod.env          # sets COMPOSE_FILE / COMPOSE_ENV_FILES / ENV_FILE
@@ -516,23 +517,24 @@ journalctl -u pc-backup.service -n 20         # last run
 source scripts/prod.env && sudo -E ./scripts/backup.sh   # run on demand
 ```
 
-**Restore (`scripts/restore.sh`):** reverses the backup, stopping only the
+**Restore (`backup.sh restore`):** reverses the backup, stopping only the
 services it touches. It is destructive, so it prompts for confirmation unless
-you pass `--yes`; restore a subset with `./scripts/restore.sh vaultwarden
---yes`:
+you pass `--yes`; restore a subset with `./scripts/backup.sh restore
+vaultwarden --yes`:
 
 ```bash
 source scripts/prod.env
-sudo -E ./scripts/restore.sh --check        # verify-only: checksums + a trial load
+sudo -E ./scripts/backup.sh --check         # verify-only: gzip + a trial load
                                             # of the dumps, WITHOUT changing anything
-sudo -E ./scripts/restore.sh --yes          # restore everything
+sudo -E ./scripts/backup.sh restore --yes   # restore everything
 ```
 
-**Restore check (`restore.sh --check`):** a backup that exists but does not
+**Restore check (`backup.sh --check`):** a backup that exists but does not
 restore is worth nothing, so `--check` also runs on its own weekly timer
-(Sundays 05:00), installed by `prod-setup.sh`. It verifies checksums and gzip,
-loads the Immich dump into a throwaway scratch database, and integrity-checks
-the Vaultwarden and Navidrome SQLite snapshots — changing nothing live:
+(Sundays 05:00), installed by `prod-setup.sh`. It fails on a dump older than two
+days, verifies gzip, loads the Immich dump into a throwaway scratch database,
+and integrity-checks the Vaultwarden and Navidrome SQLite snapshots — changing
+nothing live:
 
 ```bash
 systemctl list-timers pc-restore-check.timer      # next run
@@ -579,8 +581,8 @@ scripts/init.sh                    generate the env files with fresh secrets
 scripts/prod.env                   source to point compose + scripts at production
 scripts/prod-setup.sh              one-time host prep (packages, swap, dirs, timers, sshd)
 scripts/deploy.sh                  copy the working tree to the host and reconcile
-scripts/backup.sh                  consistent backup to the Storage Box (daily timer)
-scripts/restore.sh                 restore from it (--check verifies, weekly timer)
+scripts/backup.sh                  backup to the Storage Box (daily timer), its check
+                                   (--check, weekly timer) and restore
 scripts/mount-watchdog.sh          recover a wedged CIFS mount (60s timer)
 scripts/immich-preview-mover.sh    move Immich previews to the box, symlink them back
 scripts/notify-failure.sh          mail an alert when a timer's unit fails

@@ -106,7 +106,7 @@ volumes:
   # databases live on local SSD precisely so they never need locking over SMB.
   # seal turns on SMB3 transport encryption (requires vers>=3.0, hence
   # SB_SMB_VERS), set on every mount of this share — the two volumes here plus
-  # the host mounts in prod-setup.sh / backup.sh / restore.sh. Transport only:
+  # the host mounts in prod-setup.sh and backup.sh. Transport only:
   # data lands on the box in plaintext, so snapshots hold plaintext and a restore
   # needs no key. For at-rest encryption use a Seafile encrypted library.
   # noexec,nosuid,nodev: the shares hold only blobs, config, avatars and music,

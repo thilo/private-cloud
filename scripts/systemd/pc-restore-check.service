@@ -9,15 +9,15 @@ OnFailure=pc-notify-failure@%n.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/private-cloud
-# ENV_FILE is read by restore.sh, exactly as in pc-backup.service.
+# ENV_FILE is read by backup.sh, exactly as in pc-backup.service.
 Environment=ENV_FILE=/root/.env.production
-ExecStart=/opt/private-cloud/scripts/restore.sh --check
+ExecStart=/opt/private-cloud/scripts/backup.sh --check
 # Type=oneshot has no start timeout by default; a wedged CIFS mount would hang
 # the unit forever.
 TimeoutStartSec=1800
 
 # Yields to the running stack. This only covers the check's own processes
-# (gunzip, sha256sum, tar) — the scratch-DB load runs inside pc-immich-db and is
+# (gunzip, tar) — the scratch-DB load runs inside pc-immich-db and is
 # bounded by that container's mem_limit instead.
 CPUWeight=20
 Nice=19

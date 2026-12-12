@@ -21,7 +21,8 @@
 #   8. installs + enables the systemd timers (daily backup, weekly restore check,
 #      mount watchdog, weekly Docker-major check),
 #   9. caps the systemd journal at 1 GB,
-#  10. installs fail2ban and turns off X11, TCP and agent forwarding in sshd.
+#  10. installs fail2ban and turns off X11, TCP and agent forwarding in sshd,
+#  11. points root login shells at production (sources scripts/prod.env).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ENV_FILE="${ENV_FILE:-.env.production}"
@@ -30,7 +31,7 @@ set -a; . "$ENV_FILE"; set +a
 
 if [[ $EUID -ne 0 ]]; then echo "Run as root (sudo -E $0)." >&2; exit 1; fi
 
-echo "==> [1/10] cifs-utils + sqlite3 + jq (sqlite3 = consistent Vaultwarden backups) + nls_utf8"
+echo "==> [1/11] cifs-utils + sqlite3 + jq (sqlite3 = consistent Vaultwarden backups) + nls_utf8"
 need=()
 command -v mount.cifs >/dev/null 2>&1 || need+=(cifs-utils)
 command -v sqlite3   >/dev/null 2>&1 || need+=(sqlite3)
@@ -69,7 +70,7 @@ else
   reboot_needed=1
 fi
 
-echo "==> [2/10] swap"
+echo "==> [2/11] swap"
 if [[ -n "$(swapon --show --noheadings 2>/dev/null)" ]]; then
   echo "    swap already active — leaving as is."
 else
@@ -81,14 +82,14 @@ else
   echo "    created /swapfile (2G) and enabled it."
 fi
 
-echo "==> [3/10] data directories on the attached volume (${DATA_ROOT})"
+echo "==> [3/11] data directories on the attached volume (${DATA_ROOT})"
 for d in caddy_data vaultwarden_data immich_db immich_modelcache \
          immich_thumbs immich_encoded seafile_db seafile_data navidrome_data; do
   mkdir -p "${DATA_ROOT}/${d}"
 done
 echo "    created: ${DATA_ROOT}/{caddy_data,vaultwarden_data,immich_db,immich_modelcache,immich_thumbs,immich_encoded,seafile_db,seafile_data,navidrome_data}"
 
-echo "==> [4/10] Storage Box subfolders (//${SB_HOST}/${SB_SHARE}/{immich,seafile,music/${NAVIDROME_LIBRARY}})"
+echo "==> [4/11] Storage Box subfolders (//${SB_HOST}/${SB_SHARE}/{immich,seafile,music/${NAVIDROME_LIBRARY}})"
 if [[ -z "${SB_PASSWORD:-}" || "$SB_PASSWORD" == "CHANGEME" ]]; then
   echo "    SB_PASSWORD is not set in ${ENV_FILE} — set it, then re-run." >&2
   exit 1
@@ -100,7 +101,7 @@ mount -t cifs "//${SB_HOST}/${SB_SHARE}" "$tmpmnt" \
 mkdir -p "$tmpmnt/immich" "$tmpmnt/seafile" "$tmpmnt/music/${NAVIDROME_LIBRARY:?}"
 echo "    Storage Box reachable; immich/, seafile/ and music/${NAVIDROME_LIBRARY}/ present."
 
-echo "==> [5/10] zswap (compress swap pages in RAM, reduce swapfile I/O)"
+echo "==> [5/11] zswap (compress swap pages in RAM, reduce swapfile I/O)"
 # zswap's zpool/compressor are module params, not sysctls: this write covers the
 # running kernel, the cmdline below covers every boot after.
 # Kernels from 6.15 on have no zpool parameter: zsmalloc is their only pool.
@@ -139,7 +140,7 @@ else
   echo "    written $grub_dropin — zswap settings will persist across reboots."
 fi
 
-echo "==> [6/10] Docker daemon.json (log rotation + live-restore)"
+echo "==> [6/11] Docker daemon.json (log rotation + live-restore)"
 # live-restore keeps containers running while dockerd restarts, so the upgrades
 # step 7 hands to unattended-upgrades do not bounce the stack.
 daemon_json=/etc/docker/daemon.json
@@ -163,7 +164,7 @@ else
   fi
 fi
 
-echo "==> [7/10] Docker upgrade policy (pin ${DOCKER_MAJOR:-?}.x, patch it unattended)"
+echo "==> [7/11] Docker upgrade policy (pin ${DOCKER_MAJOR:-?}.x, patch it unattended)"
 : "${DOCKER_MAJOR:?not set in ${ENV_FILE}}"
 : "${CONTAINERD_MAJOR:?not set in ${ENV_FILE}}"
 codename="$(. /etc/os-release && echo "$VERSION_CODENAME")"
@@ -210,21 +211,23 @@ EOF
   echo "    unattended-upgrades may now patch Docker within ${DOCKER_MAJOR}.x."
 fi
 
-echo "==> [8/10] systemd timers (daily backup, weekly restore check, mount watchdog, docker-major check)"
-# Refreshes the unit files from the repo, so re-running after an update picks up
-# any change. enable --now is idempotent.
-# pc-notify-failure@.service is a template pulled in by OnFailure= — installed,
-# never enabled.
-cp scripts/systemd/pc-backup.* scripts/systemd/pc-restore-check.* \
-   scripts/systemd/pc-mount-watchdog.* scripts/systemd/pc-docker-major-check.* \
-   scripts/systemd/pc-notify-failure@.service \
-   /etc/systemd/system/
+echo "==> [8/11] systemd timers (daily backup, weekly restore check, mount watchdog, docker-major check)"
+# Links rather than copies the unit files, so a deploy that changes one takes
+# effect at deploy.sh's daemon-reload; only a new unit needs this step again.
+# A regular file left by an older copy-based install blocks the link, so it goes.
+# pc-notify-failure@.service is a template pulled in by OnFailure= — linked,
+# never enabled. enable --now is idempotent.
+for unit in scripts/systemd/*; do
+  dest="/etc/systemd/system/$(basename "$unit")"
+  [[ -L "$dest" ]] || rm -f "$dest"
+  systemctl link "$PWD/$unit" >/dev/null
+done
 systemctl daemon-reload
 systemctl enable --now pc-backup.timer pc-restore-check.timer pc-mount-watchdog.timer \
   pc-docker-major-check.timer
 echo "    installed + enabled: pc-backup.timer, pc-restore-check.timer, pc-mount-watchdog.timer, pc-docker-major-check.timer"
 
-echo "==> [9/10] journald size cap"
+echo "==> [9/11] journald size cap"
 # journald's default cap is 10% of the filesystem (at most 4 GB); on the root
 # filesystem that space is shared with Docker's images.
 journald_dropin=/etc/systemd/journald.conf.d/size.conf
@@ -238,7 +241,7 @@ else
   echo "    written $journald_dropin and restarted journald."
 fi
 
-echo "==> [10/10] fail2ban + sshd forwarding"
+echo "==> [10/11] fail2ban + sshd forwarding"
 if command -v fail2ban-client >/dev/null 2>&1; then
   echo "    fail2ban already installed."
 else
@@ -264,6 +267,11 @@ else
   systemctl reload ssh
   echo "    written $sshd_dropin and reloaded sshd."
 fi
+
+echo "==> [11/11] login shells target production"
+# Without these exports Compose targets the base file and the wrong env file.
+printf '%s\n' ". $PWD/scripts/prod.env" > /etc/profile.d/private-cloud.sh
+echo "    written /etc/profile.d/private-cloud.sh; takes effect at the next login."
 
 echo
 if (( reboot_needed )); then
