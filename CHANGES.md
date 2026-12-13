@@ -3,6 +3,17 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.14.0] — 2026-12-13
+
+### Security
+
+- Caddy now reaches Vaultwarden, Seafile and Navidrome each over a network of
+  its own instead of the shared `proxy` bridge, which now holds only Caddy and
+  Immich; `volume-init` and `immich-preview-mover` now have no network.
+- `prod-setup.sh` now turns off SSH password logins. Re-run it once after
+  deploying this version.
+- `deploy.sh` now leaves the deploy directory owned by root.
+
 ## [1.13.1] — 2026-12-13
 
 ### Security

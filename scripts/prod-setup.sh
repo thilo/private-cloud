@@ -21,7 +21,8 @@
 #   8. installs + enables the systemd timers (daily backup, weekly restore check,
 #      mount watchdog, weekly Docker-major check),
 #   9. caps the systemd journal at 1 GB,
-#  10. installs fail2ban and turns off X11, TCP and agent forwarding in sshd,
+#  10. installs fail2ban and turns off password logins and X11, TCP and agent
+#      forwarding in sshd,
 #  11. points root login shells at production (sources scripts/prod.env).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -252,11 +253,12 @@ fi
 systemctl enable --now fail2ban >/dev/null 2>&1
 echo "    fail2ban enabled."
 
-# sshd here carries admin shells and the rsync deploy, none of which forward.
-# sshd takes the FIRST occurrence of a keyword and Ubuntu's sshd_config includes
-# this directory above its own X11Forwarding line, so the drop-in wins.
+# sshd here carries admin shells and the rsync deploy, none of which forward,
+# and all log in with keys. sshd takes the FIRST occurrence of a keyword and
+# Ubuntu's sshd_config includes this directory above its own lines, so the
+# drop-in wins unless an earlier drop-in sets the same keyword.
 sshd_dropin=/etc/ssh/sshd_config.d/99-private-cloud.conf
-sshd_want=$'X11Forwarding no\nAllowTcpForwarding no\nAllowAgentForwarding no'
+sshd_want=$'X11Forwarding no\nAllowTcpForwarding no\nAllowAgentForwarding no\nPasswordAuthentication no'
 if [[ "$(cat "$sshd_dropin" 2>/dev/null)" == "$sshd_want" ]]; then
   echo "    $sshd_dropin unchanged."
 else

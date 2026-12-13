@@ -41,12 +41,16 @@ echo "==> working tree -> $TARGET:$DEPLOY_DIR"
 # The deploy dir matches the tracked tree minus the env templates: excluded
 # files never ship, and --delete-excluded removes them from the host too. The
 # host's only env file is /root/.env.production, copied above.
-rsync -a --delete --delete-excluded \
+# -rlpt is -a without owner and group: root's systemd units run these scripts, so
+# they must not keep the laptop user's uid. The chown fixes files an earlier -a
+# copy left behind.
+rsync -rlpt --delete --delete-excluded \
   --exclude-from=.gitignore \
   --exclude '*.example' \
   --exclude '.claude' \
   --exclude '.git' \
   ./ "$TARGET:$DEPLOY_DIR/"
+ssh "$TARGET" "chown -R root:root $DEPLOY_DIR"
 
 echo "==> systemctl daemon-reload"
 # The units are linked from the deploy dir (prod-setup.sh step 8), so this

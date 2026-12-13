@@ -52,13 +52,20 @@ x-images:
   navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.5
 
 networks:
-  # Public-facing bridge. Has egress (apps need it for app store / model
-  # downloads). Fixed subnet keeps the proxy address range predictable.
+  # Caddy <-> one app per network, so a compromised app cannot reach another
+  # app's backend directly or send it a forged X-Forwarded-For. Each has egress
+  # (mail, metadata and model lookups).
+  # caddy <-> immich-server. Keeps its name and fixed subnet:
+  # IMMICH_TRUSTED_PROXIES trusts this subnet, which holds only Caddy.
   proxy:
     driver: bridge
     ipam:
       config:
         - subnet: ${PROXY_SUBNET}
+  vaultwarden-edge: {}
+  seafile-edge: {}
+  # Also navidrome-upload, which checks logins against Navidrome.
+  navidrome-edge: {}
   # Database tiers — internal:true blocks all egress; no published ports means
   # they are unreachable from the host or the Internet.
   immich-internal:
@@ -185,6 +192,9 @@ services:
       # No /config volume: persist_config off (Caddyfile) means it is never written.
     networks:
       - proxy
+      - vaultwarden-edge
+      - seafile-edge
+      - navidrome-edge
       - notification
     read_only: true
     # noexec/nosuid/nodev: /tmp is the one writable path on the read-only rootfs,
@@ -245,6 +255,7 @@ services:
       - seafile_data:/seafile
       - seafile_logs:/seafile-logs
     restart: "no"
+    network_mode: none
     security_opt:
       - no-new-privileges:true
 
@@ -284,7 +295,7 @@ services:
     volumes:
       - vaultwarden_data:/data
     networks:
-      - proxy
+      - vaultwarden-edge
     depends_on:
       volume-init:
         condition: service_completed_successfully
@@ -450,12 +461,11 @@ services:
       REDIS_PASSWORD: ${IMMICH_REDIS_PASSWORD}
       IMMICH_MACHINE_LEARNING_URL: http://immich-ml:3003
       TZ: ${TZ}
-      # Hardening: TRUSTED_PROXIES lets Immich read the real client IP from Caddy's
-      # X-Forwarded-For (login rate-limiter + audit logs see the client, not the
-      # proxy). PROXY_SUBNET is the only network Caddy reaches it on. The
-      # admin-sign-up endpoint is open until you register the first admin in the
-      # browser, then self-closes, so IMMICH_ALLOW_SETUP is left at Immich's
-      # default. System settings
+      # TRUSTED_PROXIES lets Immich read the real client IP from Caddy's
+      # X-Forwarded-For, so its failed-login log lines name the client, not the
+      # proxy; Immich itself has no login rate limiter. The admin-sign-up endpoint
+      # is open until you register the first admin in the browser, then
+      # self-closes, so IMMICH_ALLOW_SETUP is left at Immich's default. System settings
       # (version-check, ML, sharing, …) stay editable in the admin UI at Immich's
       # defaults — NOT pinned via a config file.
       IMMICH_TRUSTED_PROXIES: ${PROXY_SUBNET}
@@ -530,6 +540,7 @@ services:
       # running — and `exec`ing — the old copy. Through a directory the lookup
       # resolves each time, so --reclaim always runs what is on disk.
       - ./scripts:/scripts:ro
+    network_mode: none
     depends_on:
       volume-init:
         condition: service_completed_successfully
@@ -734,7 +745,7 @@ services:
       - seafile_box:/shared/seafile
       - seafile_logs:/shared/seafile/logs
     networks:
-      - proxy
+      - seafile-edge
       - seafile-internal
     depends_on:
       volume-init:
@@ -871,8 +882,8 @@ services:
       ND_AGENTS: sonic,deezer,lastfm,listenbrainz
       # ND_EXTAUTH_TRUSTEDSOURCES stays unset. Setting it would let Navidrome read
       # the client IP from X-Forwarded-For, but it also accepts a Remote-User
-      # header as a login from those sources — and every container on the proxy
-      # bridge would be one. Unset, the login limiter sees only Caddy's IP: one
+      # header as a login from those sources — and navidrome-upload, on the same
+      # network, would be one. Unset, the login limiter sees only Caddy's IP: one
       # shared bucket, which for a single user is a stricter limit, not a looser one.
       TZ: ${TZ}
     volumes:
@@ -882,7 +893,7 @@ services:
       - navidrome_data:/data
       - navidrome_plugins:/plugins:ro
     networks:
-      - proxy
+      - navidrome-edge
       - sonic
     depends_on:
       volume-init:
@@ -991,10 +1002,10 @@ services:
     volumes:
       - navidrome_music:/music
       - navidrome_upload_staging:/staging
-    # proxy: Caddy, Navidrome (login checks) and egress for MusicBrainz and
-    # cover art lookups.
+    # Caddy, Navidrome (login checks) and egress for MusicBrainz and cover art
+    # lookups.
     networks:
-      - proxy
+      - navidrome-edge
     depends_on:
       volume-init:
         condition: service_completed_successfully

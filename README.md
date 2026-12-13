@@ -386,7 +386,8 @@ password is written down **once**. Re-run it after any `SMTP_*` change.
 
 Every service: `no-new-privileges`, `cap_drop: ALL` plus only the capabilities
 its image genuinely needs, a pinned image, and no published ports except
-Caddy's. Databases sit on egress-blocked `internal:` networks; the
+Caddy's. Caddy reaches each app over a network of its own, so the apps cannot
+reach each other. Databases sit on egress-blocked `internal:` networks; the
 unauthenticated immich-ml API is on its own network, reachable only from
 immich-server. The notification server sits only on internal networks, shared
 with Caddy and Seafile, so it has no egress. The **read-only root filesystem** +
@@ -419,9 +420,9 @@ other control and drops its data daemons to a non-root uid.
 At the ingress, Caddy applies a shared security-header snippet to every
 site (HSTS, `nosniff`, a `Referrer-Policy` that keeps share-link tokens out of
 third-party `Referer` headers, `Server` stripped) and, as the edge, ignores any
-client-supplied `X-Forwarded-For` — so a forged header cannot poison the
-per-client login limiters in Immich and Vaultwarden. Directives and trade-offs
-are in [caddy/Caddyfile](caddy/Caddyfile).
+client-supplied `X-Forwarded-For` — so a forged header cannot poison
+Vaultwarden's per-client login limiter or the client IPs Immich logs.
+Directives and trade-offs are in [caddy/Caddyfile](caddy/Caddyfile).
 
 Immich's admin-sign-up endpoint only ever creates the _first_ admin, so it
 closes itself once you register. Immich's system settings stay editable in the
