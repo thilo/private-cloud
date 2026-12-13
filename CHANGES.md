@@ -13,6 +13,7 @@ This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs)
 - `prod-setup.sh` now turns off SSH password logins. Re-run it once after
   deploying this version.
 - `deploy.sh` now leaves the deploy directory owned by root.
+- Every long-running service now has a `pids_limit`.
 
 ## [1.13.1] — 2026-12-13
 

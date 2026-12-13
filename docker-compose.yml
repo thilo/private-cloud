@@ -264,6 +264,8 @@ services:
     container_name: pc-vaultwarden
     restart: *restart
     mem_limit: 96m
+    # Fork-bomb / runaway-thread cap.
+    pids_limit: 128
     user: "1000:1000"
     environment:
       DOMAIN: ${VAULTWARDEN_URL}
@@ -327,6 +329,9 @@ services:
     # reverse-geocoding import (geodata_places) peaks at ~680M. A 512M cap OOM-kills
     # that import on a fresh DB (signal 9 mid-INSERT). 768M clears it with headroom.
     mem_limit: 768m
+    # One process per connection (max_connections=30 below) plus background and
+    # parallel workers.
+    pids_limit: 128
     shm_size: 128mb
     # Pin memory so the image does not auto-tune shared_buffers/effective_cache_size
     # to the host's total RAM (it would grab ~25% of the 4 GB box otherwise). We
@@ -390,6 +395,7 @@ services:
     container_name: pc-immich-redis
     restart: *restart
     mem_limit: 96m
+    pids_limit: 64
     user: "999:1000"
     # No maxmemory/eviction policy: this Valkey is Immich's BullMQ job broker, so
     # evicting keys would silently drop queued jobs. The mem_limit is the only cap.
@@ -436,6 +442,9 @@ services:
     # The spike is off-heap, so the V8 cap below stays at 768M. mem_limit is a
     # ceiling, not a reservation: this costs nothing at rest.
     mem_limit: 2048m
+    # Fork-bomb cap for the service that parses uploaded media (ffmpeg, libvips,
+    # exiftool children), with headroom for upload and transcode bursts.
+    pids_limit: 512
     # No `cpus:` cap: it throttled this container against otherwise-idle CPU.
     # Priority now comes from immich-ml's lower cpu_shares; this service keeps the
     # default weight, as do the databases and the rest of the stack.
@@ -530,6 +539,7 @@ services:
     restart: *restart
     # A busybox find over the thumbs tree; the copies stream through cp.
     mem_limit: 32m
+    pids_limit: 32
     user: "1000:1000"
     command: ["sh", "/scripts/immich-preview-mover.sh"]
     volumes:
@@ -554,6 +564,8 @@ services:
     container_name: pc-immich-ml
     restart: *restart
     mem_limit: 1280m
+    # Inference thread pools per loaded model.
+    pids_limit: 128
     # Relative CPU priority rather than a hard cap. A `cpus:` quota throttles this
     # container even when the rest of the stack is idle, and a throttled cgroup is
     # frozen for the remainder of each scheduling period, which surfaces as request
@@ -613,6 +625,8 @@ services:
     # innodb-buffer-pool-size is hard-capped at 96M below; 160M gives ~64M headroom
     # for per-connection overhead, sort buffers, and the MariaDB process itself.
     mem_limit: 160m
+    # One thread per connection (max_connections defaults to 151).
+    pids_limit: 256
     # Trim MariaDB's footprint (the entrypoint prepends `mariadbd` to these flags).
     command:
       - --innodb-buffer-pool-size=96M
@@ -653,6 +667,7 @@ services:
     container_name: pc-seafile-redis
     restart: *restart
     mem_limit: 96m
+    pids_limit: 64
     user: "999:1000"
     command:
       - valkey-server
