@@ -26,13 +26,25 @@
 #
 # No trusted_proxies: as the edge, Caddy ignores any client-sent X-Forwarded-For
 # and forwards the real peer, so a forged XFF can't poison Immich's / Vaultwarden's
-# per-IP login limiters — no header_up override needed.
+# per-IP login limiters. Caddy rewrites only the X-Forwarded-* headers; the other
+# client-IP headers pass through as sent, so every reverse_proxy imports
+# strip_client_ip_headers.
 {
 	# Admin API on loopback only (the healthcheck hits it).
 	admin localhost:2019
 	# Static Caddyfile — don't autosave the loaded JSON config to /config, the only
 	# write that volume would otherwise take.
 	persist_config off
+}
+
+# Client-sent IP headers an upstream could mistake for the peer address.
+(strip_client_ip_headers) {
+	header_up -Forwarded
+	header_up -X-Real-IP
+	header_up -Client-IP
+	header_up -True-Client-IP
+	header_up -X-Client-IP
+	header_up -CF-Connecting-IP
 }
 
 # Shared response headers. No prefix = replace, so upstreams can't leave duplicates.
@@ -61,7 +73,9 @@
 	import security_headers
 
 	# Large uploads — don't cap the request body.
-	reverse_proxy immich-server:2283
+	reverse_proxy immich-server:2283 {
+		import strip_client_ip_headers
+	}
 }
 
 # ------------------------------------------------------------------ Seafile --
@@ -73,12 +87,15 @@
 	# its routes at the root (websocket on /, plus /events and /ping), so
 	# handle_path strips the prefix this mount adds.
 	handle_path /notification* {
-		reverse_proxy notification-server:8083
+		reverse_proxy notification-server:8083 {
+			import strip_client_ip_headers
+		}
 	}
 
 	handle {
 		# Large uploads — don't cap the request body.
 		reverse_proxy seafile-server:80 {
+			import strip_client_ip_headers
 			# Lets Seahub (Django) emit https URLs and pass CSRF checks.
 			header_up X-Forwarded-Proto https
 		}
@@ -90,7 +107,9 @@
 	tls {$CADDY_TLS}
 	import security_headers
 
-	reverse_proxy vaultwarden:8080
+	reverse_proxy vaultwarden:8080 {
+		import strip_client_ip_headers
+	}
 }
 
 # ---------------------------------------------------------------- Navidrome --
@@ -102,10 +121,14 @@
 	# login (see navidrome-upload's README). It keeps the /upload prefix.
 	redir /upload /upload/
 	handle /upload/* {
-		reverse_proxy navidrome-upload:8080
+		reverse_proxy navidrome-upload:8080 {
+			import strip_client_ip_headers
+		}
 	}
 
 	handle {
-		reverse_proxy navidrome:4533
+		reverse_proxy navidrome:4533 {
+			import strip_client_ip_headers
+		}
 	}
 }

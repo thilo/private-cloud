@@ -3,6 +3,14 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.13.1] — 2026-12-13
+
+### Security
+
+- Caddy now drops client-sent `Forwarded`, `X-Real-IP` and similar client-IP
+  headers before proxying, so no upstream can take a forged one for the client
+  address.
+
 ## [1.13.0] — 2026-12-12
 
 ### Changed
