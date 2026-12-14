@@ -60,5 +60,10 @@ ssh "$TARGET" 'systemctl daemon-reload'
 echo "==> docker compose up -d"
 ssh "$TARGET" "cd $DEPLOY_DIR && . scripts/prod.env && docker compose up -d"
 
+echo "==> fail2ban reload"
+# Linked like the units (prod-setup.sh step 10). After the stack is up, so a
+# rejected jail file cannot stop the deploy halfway.
+ssh "$TARGET" 'fail2ban-client reload >/dev/null' || echo "    fail2ban reload failed — check: fail2ban-client -t" >&2
+
 echo "==> running images"
 ssh "$TARGET" 'docker ps --format "{{.Names}}\t{{.Image}}" | sort'

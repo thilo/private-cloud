@@ -435,7 +435,9 @@ share/upload links, outgoing mail — and cuts Seahub's worker count to fit the
 memory budget. It is idempotent; edit the script, not the files it generates.
 
 On the host, [`scripts/prod-setup.sh`](scripts/prod-setup.sh) installs fail2ban
-and turns off X11, TCP and agent forwarding in `sshd`.
+and turns off X11, TCP and agent forwarding in `sshd`. Besides `sshd`, fail2ban
+bans clients after repeated failed Immich or Navidrome logins, the Subsonic API
+included ([`scripts/fail2ban/`](scripts/fail2ban/jail.d/private-cloud.conf)).
 
 ## Photos: why the Gallery fork
 
@@ -591,6 +593,7 @@ scripts/harden-seafile.sh          Seahub security settings + worker count (idem
 scripts/verify.sh                  the four acceptance tests + an env-file lint
 scripts/vw-test.mjs                Bitwarden-client crypto for the password test
 scripts/systemd/                   units for the backup, restore-check + watchdog timers
+scripts/fail2ban/                  jails + filters for failed Immich and Navidrome logins
 AGENTS.md                          conventions + decisions for changing this repo
 CHANGES.md                         release history of this repo
 LICENSE                            MIT — applies to this repo, not to the images

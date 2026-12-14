@@ -21,8 +21,8 @@
 #   8. installs + enables the systemd timers (daily backup, weekly restore check,
 #      mount watchdog, weekly Docker-major check),
 #   9. caps the systemd journal at 1 GB,
-#  10. installs fail2ban and turns off password logins and X11, TCP and agent
-#      forwarding in sshd,
+#  10. installs fail2ban with jails for failed Immich and Navidrome logins, and
+#      turns off password logins and X11, TCP and agent forwarding in sshd,
 #  11. points root login shells at production (sources scripts/prod.env).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -250,8 +250,17 @@ else
   echo "    installed fail2ban."
 fi
 # The Debian packaging enables the sshd jail on its own; ban timings are stock.
-systemctl enable --now fail2ban >/dev/null 2>&1
-echo "    fail2ban enabled."
+# The app jails and filters are linked from the deploy dir, as the units are in
+# step 8. A rejected file must not stop the sshd hardening below.
+for f in scripts/fail2ban/*/*.conf; do
+  ln -sfn "$PWD/$f" "/etc/fail2ban/${f#scripts/fail2ban/}"
+done
+systemctl enable fail2ban >/dev/null 2>&1
+if systemctl restart fail2ban; then
+  echo "    fail2ban enabled, app jails linked."
+else
+  echo "    fail2ban failed to start — check: fail2ban-client -t" >&2
+fi
 
 # sshd here carries admin shells and the rsync deploy, none of which forward,
 # and all log in with keys. sshd takes the FIRST occurrence of a keyword and

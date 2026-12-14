@@ -3,6 +3,17 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.15.0] — 2026-12-14
+
+### Security
+
+- Navidrome now trusts `X-Forwarded-For` from Caddy, so its login limiter
+  counts per client instead of one bucket shared by everyone; navidrome-upload
+  now reaches Navidrome over a network of its own.
+- fail2ban now bans clients after repeated failed Immich or Navidrome logins,
+  Subsonic API included. Re-run `prod-setup.sh` once after deploying this
+  version.
+
 ## [1.14.0] — 2026-12-13
 
 ### Security
@@ -14,9 +25,6 @@ This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs)
   deploying this version.
 - `deploy.sh` now leaves the deploy directory owned by root.
 - Every long-running service now has a `pids_limit`.
-- Navidrome now trusts `X-Forwarded-For` from Caddy, so its login limiter
-  counts per client instead of one bucket shared by everyone; navidrome-upload
-  now reaches Navidrome over a network of its own.
 
 ## [1.13.1] — 2026-12-13
 

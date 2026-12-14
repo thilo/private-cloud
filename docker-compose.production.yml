@@ -60,3 +60,12 @@ volumes:
   navidrome_data:
     driver: local
     driver_opts: { type: none, o: bind, device: "${DATA_ROOT}/navidrome_data" }
+
+# Failed logins go to the journal, where fail2ban reads them
+# (scripts/fail2ban/jail.d/private-cloud.conf). journald's size cap
+# (prod-setup.sh step 9) bounds them instead of the daemon's log-opts.
+services:
+  immich-server:
+    logging: { driver: journald }
+  navidrome:
+    logging: { driver: journald }
