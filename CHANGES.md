@@ -14,6 +14,9 @@ This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs)
   deploying this version.
 - `deploy.sh` now leaves the deploy directory owned by root.
 - Every long-running service now has a `pids_limit`.
+- Navidrome now trusts `X-Forwarded-For` from Caddy, so its login limiter
+  counts per client instead of one bucket shared by everyone; navidrome-upload
+  now reaches Navidrome over a network of its own.
 
 ## [1.13.1] — 2026-12-13
 

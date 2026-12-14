@@ -64,8 +64,17 @@ networks:
         - subnet: ${PROXY_SUBNET}
   vaultwarden-edge: {}
   seafile-edge: {}
-  # Also navidrome-upload, which checks logins against Navidrome.
-  navidrome-edge: {}
+  # caddy <-> navidrome. Fixed subnet: Navidrome trusts it (ND_EXTAUTH_TRUSTEDSOURCES),
+  # so it must hold only Caddy.
+  navidrome-edge:
+    ipam:
+      config:
+        - subnet: &navidrome-edge-subnet 172.28.1.0/24
+  upload-edge: {}
+  # navidrome-upload -> navidrome login checks, off navidrome-edge so Navidrome
+  # does not trust it.
+  upload:
+    internal: true
   # Database tiers — internal:true blocks all egress; no published ports means
   # they are unreachable from the host or the Internet.
   immich-internal:
@@ -195,6 +204,7 @@ services:
       - vaultwarden-edge
       - seafile-edge
       - navidrome-edge
+      - upload-edge
       - notification
     read_only: true
     # noexec/nosuid/nodev: /tmp is the one writable path on the read-only rootfs,
@@ -895,11 +905,10 @@ services:
       ND_PLUGINS_ENABLED: "true"
       ND_PLUGINS_FOLDER: /plugins
       ND_AGENTS: sonic,deezer,lastfm,listenbrainz
-      # ND_EXTAUTH_TRUSTEDSOURCES stays unset. Setting it would let Navidrome read
-      # the client IP from X-Forwarded-For, but it also accepts a Remote-User
-      # header as a login from those sources — and navidrome-upload, on the same
-      # network, would be one. Unset, the login limiter sees only Caddy's IP: one
-      # shared bucket, which for a single user is a stricter limit, not a looser one.
+      # Navidrome reads the client IP from X-Forwarded-For only from this subnet,
+      # so its login limiter and logs see the client, not Caddy. It also accepts a
+      # Remote-User header from it as a login, which the Caddyfile strips.
+      ND_EXTAUTH_TRUSTEDSOURCES: *navidrome-edge-subnet
       TZ: ${TZ}
     volumes:
       # :ro — Navidrome only reads the library; files are added on the box itself
@@ -909,6 +918,7 @@ services:
       - navidrome_plugins:/plugins:ro
     networks:
       - navidrome-edge
+      - upload
       - sonic
     depends_on:
       volume-init:
@@ -1017,10 +1027,10 @@ services:
     volumes:
       - navidrome_music:/music
       - navidrome_upload_staging:/staging
-    # Caddy, Navidrome (login checks) and egress for MusicBrainz and cover art
-    # lookups.
+    # upload-edge: Caddy and egress for MusicBrainz and cover art lookups.
     networks:
-      - navidrome-edge
+      - upload-edge
+      - upload
     depends_on:
       volume-init:
         condition: service_completed_successfully

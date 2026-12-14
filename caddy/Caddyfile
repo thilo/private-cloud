@@ -129,6 +129,8 @@
 	handle {
 		reverse_proxy navidrome:4533 {
 			import strip_client_ip_headers
+			# Navidrome takes this header from Caddy as a login (docker-compose.yml).
+			header_up -Remote-User
 		}
 	}
 }
