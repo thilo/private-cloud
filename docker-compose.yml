@@ -62,6 +62,12 @@ networks:
     ipam:
       config:
         - subnet: ${PROXY_SUBNET}
+  # Caddy only. The one network with IPv6, so Docker forwards the host's IPv6
+  # ports here, keeping the client's address; without it docker-proxy relays them
+  # from a gateway address and fail2ban would ban that. The edge networks stay
+  # IPv4: Immich and Navidrome trust their IPv4 subnets.
+  ingress:
+    enable_ipv6: true
   vaultwarden-edge: {}
   seafile-edge: {}
   # caddy <-> navidrome. Fixed subnet: Navidrome trusts it (ND_EXTAUTH_TRUSTEDSOURCES),
@@ -200,6 +206,7 @@ services:
       - caddy_data:/data
       # No /config volume: persist_config off (Caddyfile) means it is never written.
     networks:
+      - ingress
       - proxy
       - vaultwarden-edge
       - seafile-edge

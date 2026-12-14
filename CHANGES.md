@@ -13,6 +13,8 @@ This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs)
 - fail2ban now bans clients after repeated failed Immich or Navidrome logins,
   Subsonic API included. Re-run `prod-setup.sh` once after deploying this
   version.
+- Caddy now also joins an IPv6 network, so IPv6 clients reach it with their
+  own address instead of a Docker gateway's.
 
 ## [1.14.0] — 2026-12-13
 
