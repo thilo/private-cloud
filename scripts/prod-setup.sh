@@ -249,7 +249,7 @@ else
   apt-get update -qq && apt-get install -y -qq fail2ban
   echo "    installed fail2ban."
 fi
-# The Debian packaging enables the sshd jail on its own; ban timings are stock.
+# The Debian packaging enables the sshd jail on its own.
 # The app jails and filters are linked from the deploy dir, as the units are in
 # step 8. A rejected file must not stop the sshd hardening below.
 for f in scripts/fail2ban/*/*.conf; do

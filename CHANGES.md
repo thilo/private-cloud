@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.15.1] — 2026-12-15
+
+### Security
+
+- fail2ban now doubles an address's sshd ban each time it is banned again, up
+  to a week.
+
 ## [1.15.0] — 2026-12-14
 
 ### Security
