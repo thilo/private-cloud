@@ -41,8 +41,8 @@ x-images:
   # Server and machine-learning share one version: the Noodle Gallery fork's, not
   # Immich's. Read the fork's release notes before bumping and expect a geodata
   # re-import (that import is what sizes immich-server's mem_limit).
-  immich-server: &img-immich-server ghcr.io/open-noodle/gallery-server:v5.11.1
-  immich-ml: &img-immich-ml ghcr.io/open-noodle/gallery-ml:v5.11.1
+  immich-server: &img-immich-server ghcr.io/open-noodle/gallery-server:v5.11.2
+  immich-ml: &img-immich-ml ghcr.io/open-noodle/gallery-ml:v5.11.2
   # Helper containers (volume-init, preview mover).
   alpine: &img-alpine alpine:3.24
   # Built on the host from the tag in each service's build line, which must match

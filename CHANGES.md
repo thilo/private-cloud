@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.15.2] — 2026-12-17
+
+### Security
+
+- Gallery `v5.11.1` → `v5.11.2`: fixes remote code execution through metadata
+  embedded in uploaded files (Immich 3.4.3 fix).
+
 ## [1.15.1] — 2026-12-15
 
 ### Security
