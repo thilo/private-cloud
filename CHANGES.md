@@ -3,6 +3,14 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.15.3] — 2026-12-18
+
+### Security
+
+- The Navidrome fail2ban filter now reads only the client's own address, so a
+  forged `X-Request-Id` can no longer get another address banned.
+- `verify.sh` now closes Vaultwarden signups again when a run is interrupted.
+
 ## [1.15.2] — 2026-12-17
 
 ### Security

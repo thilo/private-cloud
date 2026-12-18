@@ -89,6 +89,10 @@ else
   }
   if [[ "${VAULTWARDEN_SIGNUPS_ALLOWED}" != "true" ]]; then
     info "temporarily enabling Vaultwarden signups for the test..."
+    # An interrupted run would otherwise leave signups open. Bash skips the
+    # EXIT trap when a signal kills it, so signals exit through it.
+    trap 'rm -rf "$tmp"; docker compose up -d vaultwarden >/dev/null 2>&1' EXIT
+    trap 'exit 1' INT TERM HUP
     VAULTWARDEN_SIGNUPS_ALLOWED=true docker compose up -d vaultwarden >/dev/null 2>&1
     vw_wait_healthy
   fi
@@ -102,6 +106,8 @@ else
   if [[ "${VAULTWARDEN_SIGNUPS_ALLOWED}" != "true" ]]; then
     info "restoring Vaultwarden signups=false..."
     docker compose up -d vaultwarden >/dev/null 2>&1
+    trap 'rm -rf "$tmp"' EXIT
+    trap - INT TERM HUP
     vw_wait_healthy
   fi
 
