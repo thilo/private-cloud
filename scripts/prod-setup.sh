@@ -288,5 +288,12 @@ echo
 if (( reboot_needed )); then
   echo "Host prepared. Reboot onto kernel $(newest_kernel) first: the music mount needs its nls_utf8."
 else
-  echo "Host prepared. Next:  source scripts/prod.env && docker compose up -d"
+  echo "Host prepared."
 fi
+# The first `up` needs the setup overlay: without it Navidrome starts with no
+# admin and serves its open first-user page.
+echo "First start (later ones are just: docker compose up -d):"
+echo "  source scripts/prod.env"
+echo "  docker compose -f docker-compose.yml -f docker-compose.production.yml \\"
+echo "    -f docker-compose.setup.yml \\"
+echo "    --env-file $ENV_FILE --env-file $ENV_FILE.setup up -d"

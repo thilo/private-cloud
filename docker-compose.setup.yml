@@ -48,3 +48,6 @@ services:
       # the password once when it does; the log goes with the container on the
       # next plain `up`.
       ND_DEVAUTOCREATEADMINPASSWORD: ${NAVIDROME_ADMIN_PASSWORD}
+    # The local driver's log goes with the container; the production overlay's
+    # journald would keep that line after it.
+    logging: { driver: local }

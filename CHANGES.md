@@ -10,6 +10,12 @@ This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs)
 - The Navidrome fail2ban filter now reads only the client's own address, so a
   forged `X-Request-Id` can no longer get another address banned.
 - `verify.sh` now closes Vaultwarden signups again when a run is interrupted.
+- Navidrome now trusts only Caddy's address for forwarded client IPs and
+  `Remote-User` logins, no longer the whole network it shares with Caddy.
+- `prod-setup.sh` now ends by printing the first-start command with the setup
+  overlay.
+- The setup overlay now keeps Navidrome's log out of the journal, so the admin
+  password it logs once goes with the container.
 
 ## [1.15.2] — 2026-12-17
 

@@ -65,17 +65,20 @@ networks:
   # Caddy only. The one network with IPv6, so Docker forwards the host's IPv6
   # ports here, keeping the client's address; without it docker-proxy relays them
   # from a gateway address and fail2ban would ban that. The edge networks stay
-  # IPv4: Immich and Navidrome trust their IPv4 subnets.
+  # IPv4: Immich trusts its IPv4 subnet, Navidrome Caddy's IPv4 address.
   ingress:
     enable_ipv6: true
   vaultwarden-edge: {}
   seafile-edge: {}
-  # caddy <-> navidrome. Fixed subnet: Navidrome trusts it (ND_EXTAUTH_TRUSTEDSOURCES),
-  # so it must hold only Caddy.
+  # caddy <-> navidrome. Navidrome trusts only Caddy's fixed address here
+  # (ND_EXTAUTH_TRUSTEDSOURCES), not the subnet, which also holds the host's
+  # gateway address. Docker hands out addresses from ip_range only, so the fixed
+  # one outside it is never taken.
   navidrome-edge:
     ipam:
       config:
-        - subnet: &navidrome-edge-subnet 172.28.1.0/24
+        - subnet: 172.28.1.0/24
+          ip_range: 172.28.1.128/25
   upload-edge: {}
   # navidrome-upload -> navidrome login checks, off navidrome-edge so Navidrome
   # does not trust it.
@@ -206,13 +209,14 @@ services:
       - caddy_data:/data
       # No /config volume: persist_config off (Caddyfile) means it is never written.
     networks:
-      - ingress
-      - proxy
-      - vaultwarden-edge
-      - seafile-edge
-      - navidrome-edge
-      - upload-edge
-      - notification
+      ingress: {}
+      proxy: {}
+      vaultwarden-edge: {}
+      seafile-edge: {}
+      # Navidrome trusts this address (ND_EXTAUTH_TRUSTEDSOURCES).
+      navidrome-edge: { ipv4_address: 172.28.1.2 }
+      upload-edge: {}
+      notification: {}
     read_only: true
     # noexec/nosuid/nodev: /tmp is the one writable path on the read-only rootfs,
     # so deny running a dropped binary there. size caps it.
@@ -912,10 +916,11 @@ services:
       ND_PLUGINS_ENABLED: "true"
       ND_PLUGINS_FOLDER: /plugins
       ND_AGENTS: sonic,deezer,lastfm,listenbrainz
-      # Navidrome reads the client IP from X-Forwarded-For only from this subnet,
-      # so its login limiter and logs see the client, not Caddy. It also accepts a
-      # Remote-User header from it as a login, which the Caddyfile strips.
-      ND_EXTAUTH_TRUSTEDSOURCES: *navidrome-edge-subnet
+      # Navidrome reads the client IP from X-Forwarded-For only from Caddy's
+      # navidrome-edge address, so its login limiter and logs see the client, not
+      # Caddy. It also accepts a Remote-User header from it as a login, which the
+      # Caddyfile strips.
+      ND_EXTAUTH_TRUSTEDSOURCES: 172.28.1.2/32
       TZ: ${TZ}
     volumes:
       # :ro — Navidrome only reads the library; files are added on the box itself
