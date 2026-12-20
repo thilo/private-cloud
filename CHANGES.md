@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.17.0] — 2026-12-20
+
+### Changed
+
+- Gallery `v5.11.2` → `v5.12.0` (same Immich 3.4.3 base): adds the native
+  Gallery apps for iOS and Android.
+
 ## [1.16.0] — 2026-12-20
 
 ### Changed
