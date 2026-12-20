@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.16.0] — 2026-12-20
+
+### Changed
+
+- `navidrome-upload` `0.1.5` → `0.1.7`: uploads can now replace tracks already
+  in a library, the same song on another album now gets its own copy, uploads
+  started together now stay within the staging quota, and a failed scan no
+  longer shows the Subsonic login.
+
 ## [1.15.3] — 2026-12-18
 
 ### Security

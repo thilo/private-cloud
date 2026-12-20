@@ -49,7 +49,7 @@ x-images:
   # the tag here.
   navidrome: &img-navidrome pc-navidrome:0.65.0-hidden.1
   navidrome-sonic: &img-navidrome-sonic pc-navidrome-sonic:1.1.0
-  navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.5
+  navidrome-upload: &img-navidrome-upload pc-navidrome-upload:0.1.7
 
 networks:
   # Caddy <-> one app per network, so a compromised app cannot reach another
@@ -1020,7 +1020,7 @@ services:
   # reuse and the upload checks. Built on the host; the versioned tag makes
   # `up` build a new release.
   navidrome-upload:
-    build: https://github.com/thilo/navidrome-upload.git#v0.1.5
+    build: https://github.com/thilo/navidrome-upload.git#v0.1.7
     image: *img-navidrome-upload
     container_name: pc-navidrome-upload
     restart: *restart
