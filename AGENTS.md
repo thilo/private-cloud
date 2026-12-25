@@ -37,11 +37,12 @@ options with a single caller. Build what is asked for or what is actually used.
 
 ## Deployment reality
 
-- The production host has **no git checkout**. The repo is copied there
-  (scp/rsync), so **whatever is in the working tree at copy time is what
-  ships** — be on `main` and clean before copying.
-- Runtime secrets live **outside** the deploy directory in `/root/.env.production`,
-  the only env file the host keeps, so a re-copy never overwrites it.
+- The production host has **no git checkout**. `scripts/deploy.sh` copies the
+  repo there, so **whatever is in the working tree at copy time is what
+  ships** — be on `main` and clean before running it.
+- Runtime secrets live **outside** the deploy directory in `/root/.env.production`.
+  `deploy.sh` replaces it with the local `.env.production` and keeps the previous
+  one, secrets included, as `/root/.env.production.bak`.
   `/root/.env.production.setup` exists only until the first `up`. Every
   production command needs `scripts/prod.env` sourced; without it Compose
   targets the local stack and the wrong env file. Root login shells source it

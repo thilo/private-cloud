@@ -15,6 +15,7 @@ Always-apply rules not covered by AGENTS.md. The incidents behind them live in m
 - One place per rationale. Search for an explanation before writing it; if it exists,
   point at it.
 - No decision history: no "as discussed", "we considered X", "X was rejected".
+  Exception: `AGENTS.md` may name a rejected design so it isn't proposed again.
 - Only actors act. Docs never do anything, and a docs-only change is never phrased as
   system behaviour.
 
