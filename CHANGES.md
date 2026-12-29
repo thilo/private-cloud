@@ -3,6 +3,16 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.19.0] — 2026-12-29
+
+### Changed
+
+- `navidrome` `0.65.0-hidden.1` → `0.66.0-hidden.1`: fixes nine security
+  vulnerabilities, adds album covers from Deezer, and shows the sample rate and
+  bit depth of lossless tracks. The first start converts the dates in the
+  database, which older versions cannot read afterwards. Smart playlists sorted
+  by title, album, artist or date added may change order.
+
 ## [1.18.0] — 2026-12-29
 
 ### Changed
