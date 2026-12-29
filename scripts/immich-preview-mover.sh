@@ -11,12 +11,10 @@
 # asset_file.path keeps resolving and the DB needs no migration. Thumbnails are
 # left untouched on local SSD.
 #
-# Writes go through the symlink rather than replacing it: Immich generates
-# thumbnails with sharp's toFile(), which open()s the destination — and open()
-# follows a symlink instead of unlinking it, unlike the rename() an atomic-write
-# pattern would use. So a regenerated preview lands on the box on its own. A
-# regeneration that does replace the link (or any preview written while this is
-# not running) is simply picked up by the next sweep.
+# Regenerating a preview replaces its symlink with a regular file: Gallery writes
+# a temporary file beside it and renames that over the link. The next sweep moves
+# the new file to the same path on the box, overwriting the old blob, as it does
+# any preview written while this is not running.
 #
 # Losing a preview is not data loss: they are derived files, rebuilt by Admin ->
 # Jobs -> Generate Thumbnails. That is what makes the swap below safe to do on a
@@ -27,7 +25,7 @@
 # those monthly, and --reclaim runs the same pass by hand (dry unless --yes). It
 # is monthly rather than per-sweep because it has to walk the box; see reclaim().
 # Regenerating does NOT leak: the path in the DB is unchanged, so Immich queues no
-# delete and sharp overwrites through the link.
+# delete and the next sweep overwrites the blob.
 #
 # Runs as the pc-immich-preview-mover service. Every start begins with a full
 # walk, which also migrates an existing thumbs/ tree; every step is idempotent,
@@ -38,10 +36,10 @@ set -u
 SRC=/data/thumbs
 DST=/data/previews
 INTERVAL=300  # seconds between sweeps
-# Never copy a preview that Immich may still be writing: sharp writes straight to
-# the final path, so an in-flight file is a short regular file at the name we
-# match. find truncates an age to whole minutes before comparing, so +1 skips
-# everything younger than two minutes.
+# Never copy a preview that Immich may still be writing: its temporary file is
+# named <id>_preview.<ext>.<uuid>.tmp.<ext>, which the pattern below matches. find
+# truncates an age to whole minutes before comparing, so +1 skips everything
+# younger than two minutes.
 SETTLE=1
 # Minutes between full walks of thumbs/. The sweeps in between descend only into
 # leaf directories changed since the previous sweep; see sweep().

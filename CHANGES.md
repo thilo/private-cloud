@@ -3,6 +3,18 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.18.0] — 2026-12-29
+
+### Changed
+
+- Gallery `v5.12.0` → `v6.0.1` (Immich 3.4.3 → 4.0.1): adds HDR previews, pinned
+  albums, bulk tag editing and album notifications through Apprise. The first
+  start migrates the database and rebuilds the search indexes. New shared links
+  no longer allow uploads by default.
+- `navidrome-sonic` `1.1.0` → `1.2.0`: Instant Mix now varies between requests,
+  and an unreadable file no longer breaks similarity for the whole library. The
+  plugin changed, so Navidrome disables it until an admin enables it again.
+
 ## [1.17.0] — 2026-12-20
 
 ### Changed
