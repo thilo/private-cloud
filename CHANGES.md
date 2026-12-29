@@ -3,6 +3,13 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.19.1] — 2026-12-29
+
+### Fixed
+
+- `navidrome` `0.66.0-hidden.1` → `0.66.0-hidden.2`: the hide button now has the
+  same color as the heart.
+
 ## [1.19.0] — 2026-12-29
 
 ### Changed
