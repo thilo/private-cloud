@@ -3,6 +3,14 @@
 Versions follow [semantic versioning](https://semver.org/);
 This repo versions the orchestration (compose files, `Caddyfile`, scripts, docs) only.
 
+## [1.19.2] — 2026-12-30
+
+### Security
+
+- Vaultwarden `1.37.5-alpine` → `1.38.0-alpine`: fixes two security
+  vulnerabilities and is required for clients 2026.12.0+. New accounts need
+  clients 2026.10.1 or later.
+
 ## [1.19.1] — 2026-12-29
 
 ### Fixed

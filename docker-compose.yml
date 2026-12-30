@@ -28,7 +28,7 @@ x-restart: &restart unless-stopped
 # Image versions. Bump them here; services reference the anchors.
 x-images:
   caddy: &img-caddy caddy:2.11.9-alpine
-  vaultwarden: &img-vaultwarden vaultwarden/server:1.37.5-alpine
+  vaultwarden: &img-vaultwarden vaultwarden/server:1.38.0-alpine
   # Seafile and its notification server are released independently, so the patch
   # numbers do not track; keep the major version in lockstep.
   seafile: &img-seafile seafileltd/seafile-mc:13.0.31
